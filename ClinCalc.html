@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#0B1E35"/>
+<title>ClinCalc — Clinical Calculators</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --navy:   #0B1E35;
+    --navy2:  #122842;
+    --teal:   #00B4A6;
+    --teal2:  #00D9C8;
+    --amber:  #F5A623;
+    --red:    #E84C3D;
+    --green:  #27AE60;
+    --blue:   #3498DB;
+    --white:  #F0F4F8;
+    --muted:  #7A93AD;
+    --card:   #162D46;
+    --border: rgba(0,180,166,0.18);
+    --radius: 14px;
+    --font:   'Sora', sans-serif;
+    --mono:   'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--navy); color: var(--white); font-family: var(--font); overflow-x: hidden; }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(11,30,53,0.92); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+  }
+  .topbar-logo { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.5px; }
+  .topbar-logo span { color: var(--teal); }
+  .topbar-sub { font-size: 0.65rem; color: var(--muted); margin-top: 1px; }
+
+  /* ── TAB NAV ── */
+  .tabnav {
+    display: flex; overflow-x: auto; gap: 4px;
+    padding: 10px 12px 0; background: var(--navy);
+    scrollbar-width: none;
+  }
+  .tabnav::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: none; padding: 8px 16px;
+    border: 1px solid transparent; border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    background: transparent; color: var(--muted);
+    font-family: var(--font); font-size: 0.75rem; font-weight: 500;
+    cursor: pointer; white-space: nowrap; transition: all .2s;
+  }
+  .tab-btn.active {
+    background: var(--card); color: var(--teal);
+    border-color: var(--border);
+  }
+  .tab-btn:hover:not(.active) { color: var(--white); }
+
+  /* ── PANELS ── */
+  .panel { display: none; padding: 16px; animation: fadeIn .25s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:none } }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--teal); margin-bottom: 14px;
+  }
+
+  /* ── FORM ELEMENTS ── */
+  label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+  input, select {
+    width: 100%; background: var(--navy2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--white); font-family: var(--font);
+    font-size: 0.85rem; padding: 10px 12px; outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--teal); }
+  select option { background: var(--navy2); }
+  .form-row { margin-bottom: 12px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 11px 20px; border-radius: 9px; border: none; cursor: pointer;
+    font-family: var(--font); font-size: 0.82rem; font-weight: 600;
+    transition: all .18s; width: 100%; margin-top: 4px;
+  }
+  .btn-primary { background: var(--teal); color: var(--navy); }
+  .btn-primary:hover { background: var(--teal2); transform: translateY(-1px); }
+  .btn-secondary { background: var(--navy2); color: var(--white); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--teal); }
+  .btn-sm { padding: 7px 14px; font-size: 0.75rem; width: auto; margin-top: 0; }
+
+  /* ── RESULT BOXES ── */
+  .result-box {
+    border-radius: 10px; padding: 16px; margin-top: 14px;
+    border-left: 3px solid var(--teal); background: rgba(0,180,166,0.07);
+  }
+  .result-box.warn { border-color: var(--amber); background: rgba(245,166,35,0.07); }
+  .result-box.danger { border-color: var(--red); background: rgba(232,76,61,0.08); }
+  .result-box.ok { border-color: var(--green); background: rgba(39,174,96,0.08); }
+  .result-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .result-value { font-family: var(--mono); font-size: 1.4rem; font-weight: 500; color: var(--white); }
+  .result-sub { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+
+  /* ── VISIT TIMELINE ── */
+  .visit-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 8px;
+    font-size: 0.78rem; margin-bottom: 4px;
+    border: 1px solid transparent;
+  }
+  .visit-row.in-window { background: rgba(39,174,96,0.08); border-color: rgba(39,174,96,0.2); }
+  .visit-row.out-window { background: rgba(232,76,61,0.08); border-color: rgba(232,76,61,0.25); }
+  .visit-row.current { background: rgba(0,180,166,0.1); border-color: var(--teal); }
+  .vr-name { flex: 1; font-weight: 600; }
+  .vr-target { font-family: var(--mono); color: var(--muted); font-size: 0.72rem; }
+  .vr-window { font-family: var(--mono); font-size: 0.7rem; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: 0.62rem; font-weight: 600; letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .badge-ok { background: rgba(39,174,96,0.15); color: #2ecc71; }
+  .badge-warn { background: rgba(245,166,35,0.15); color: var(--amber); }
+  .badge-danger { background: rgba(232,76,61,0.15); color: #e74c3c; }
+  .badge-teal { background: rgba(0,180,166,0.15); color: var(--teal); }
+
+  /* ── RECIST TABLE ── */
+  .lesion-row {
+    display: grid; grid-template-columns: 1fr 80px 80px 40px;
+    gap: 8px; align-items: center; margin-bottom: 8px;
+  }
+  .del-btn {
+    background: rgba(232,76,61,0.15); border: none; color: #e74c3c;
+    border-radius: 6px; width: 30px; height: 30px;
+    cursor: pointer; font-size: 1rem; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .recist-summary {
+    background: var(--navy2); border-radius: 10px; padding: 14px; margin-top: 12px;
+  }
+  .recist-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.8rem; }
+  .recist-row:last-child { border-bottom: none; }
+  .recist-response {
+    font-size: 1.1rem; font-weight: 700; text-align: center;
+    padding: 12px; border-radius: 10px; margin-top: 10px;
+  }
+  .resp-CR { background: rgba(39,174,96,0.15); color: #2ecc71; border: 1px solid rgba(39,174,96,0.3); }
+  .resp-PR { background: rgba(52,152,219,0.15); color: #3498db; border: 1px solid rgba(52,152,219,0.3); }
+  .resp-SD { background: rgba(245,166,35,0.15); color: var(--amber); border: 1px solid rgba(245,166,35,0.3); }
+  .resp-PD { background: rgba(232,76,61,0.15); color: #e74c3c; border: 1px solid rgba(232,76,61,0.3); }
+  .resp-NE { background: rgba(122,147,173,0.15); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ── GFR COMPARISON ── */
+  .gfr-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .gfr-box { background: var(--navy2); border-radius: 10px; padding: 14px; text-align: center; }
+  .gfr-formula { font-size: 0.62rem; color: var(--teal); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .gfr-val { font-family: var(--mono); font-size: 1.8rem; font-weight: 500; }
+  .gfr-unit { font-size: 0.68rem; color: var(--muted); }
+  .gfr-stage { font-size: 0.72rem; margin-top: 6px; font-weight: 600; }
+
+  /* ── PROTOCOL SELECTOR ── */
+  .protocol-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 20px; font-size: 0.72rem;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); cursor: pointer; transition: all .2s;
+    font-family: var(--font);
+  }
+  .protocol-pill.active { background: var(--teal); color: var(--navy); border-color: var(--teal); font-weight: 600; }
+  .protocol-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+
+  /* ── DEVIATION TABLE ── */
+  .dev-row { padding: 10px; border-radius: 8px; margin-bottom: 6px; font-size: 0.78rem; }
+  .dev-minor { background: rgba(245,166,35,0.07); border-left: 3px solid var(--amber); }
+  .dev-major { background: rgba(232,76,61,0.07); border-left: 3px solid var(--red); }
+  .dev-ok    { background: rgba(39,174,96,0.07); border-left: 3px solid var(--green); }
+  .dev-title { font-weight: 600; margin-bottom: 2px; }
+  .dev-detail { color: var(--muted); font-size: 0.72rem; }
+
+  /* ── SECTION DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .section-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 10px; }
+  .toggle-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .toggle-btn {
+    flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-family: var(--font);
+    font-size: 0.75rem; cursor: pointer; transition: all .2s;
+  }
+  .toggle-btn.active { background: rgba(0,180,166,0.15); color: var(--teal); border-color: var(--teal); }
+
+  .info-banner {
+    background: rgba(0,180,166,0.06); border: 1px solid rgba(0,180,166,0.22);
+    border-left: 3px solid var(--teal);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px;
+  }
+  .info-title { font-size: 0.68rem; color: var(--teal); font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px; }
+  .info-text { font-size: 0.75rem; color: var(--muted); line-height: 1.65; }
+  .info-text strong { color: rgba(240,244,248,0.85); }
+
+  .hidden { display: none !important; }
+  .mt8 { margin-top: 8px; }
+  .mt4 { margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div>
+    <div class="topbar-logo">Clin<span>Calc</span></div>
+    <div class="topbar-sub">Clinical Research Calculators</div>
+  </div>
+</div>
+
+<!-- TAB NAV -->
+<div class="tabnav">
+  <button class="tab-btn active" onclick="showTab('visits')">📅 Visit Windows</button>
+  <button class="tab-btn" onclick="showTab('deviation')">⚠️ Protocol Deviation</button>
+  <button class="tab-btn" onclick="showTab('recist')">🔬 RECIST</button>
+  <button class="tab-btn" onclick="showTab('gfr')">🩺 GFR</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANEL 1 — VISIT WINDOWS
+══════════════════════════════════════ -->
+<div id="panel-visits" class="panel active">
+
+  <div class="info-banner">
+    <div class="info-title">ℹ How to use</div>
+    <div class="info-text">
+      Select <strong>EFC17919</strong> to use pre-loaded windows from the frexalimab MS protocol (±7 days all post-Day 1 visits; D-28 to D-1 for screening). For any other study, select <strong>Manual Entry</strong> and enter the target date with your protocol's window. The app will tell you if the visit is within window and the exact deviation in days.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Protocol</div>
+    <div class="protocol-pills">
+      <button class="protocol-pill active" id="pill-efc" onclick="selectProtocol('EFC17919')">EFC17919 — Frexalimab MS</button>
+      <button class="protocol-pill" id="pill-manual" onclick="selectProtocol('MANUAL')">Manual Entry</button>
+    </div>
+
+    <!-- EFC17919 mode -->
+    <div id="efc-fields">
+      <div class="form-row">
+        <label>Randomization Date (Day 1)</label>
+        <input type="date" id="v-rand-date"/>
+      </div>
+      <div class="form-row">
+        <label>Select Visit</label>
+        <select id="v-visit-select">
+          <option value="">— select visit —</option>
+          <option value="V1">V1 — Screening (D-28 to D-1)</option>
+          <option value="V2">V2 — Day 1 (Randomization)</option>
+          <option value="V3">V3 — Week 4</option>
+          <option value="V4">V4 — Week 8</option>
+          <option value="V5">V5 — Week 12</option>
+          <option value="V6">V6 — Week 16</option>
+          <option value="V7">V7 — Week 20</option>
+          <option value="V8">V8 — Week 24</option>
+          <option value="V9">V9 — Week 36</option>
+          <option value="V10">V10 — Week 48</option>
+          <option value="V11">V11 — Week 60</option>
+          <option value="V12">V12 — Week 72</option>
+          <option value="V13">V13 — Week 84</option>
+          <option value="V14">V14 — Week 96</option>
+          <option value="V15">V15 — Week 108</option>
+          <option value="V16">V16 — Week 120</option>
+          <option value="FUV1">FUV1 — Follow-Up W4 post-EOT</option>
+          <option value="FUV2">FUV2 — Follow-Up W12 post-EOT</option>
+          <option value="FUV3">FUV3 — Follow-Up W24 post-EOT</option>
+          <option value="pEOT">pEOT — Premature End of Treatment</option>
+          <option value="EOS">EOS — End of Study</option>
+        </select>
+      </div>
+      <div id="fuv-eot-row" class="form-row hidden">
+        <label>EOT Date (for Follow-Up visits)</label>
+        <input type="date" id="v-eot-date"/>
+      </div>
+      <div class="form-row">
+        <label>Actual Visit Date</label>
+        <input type="date" id="v-actual-date"/>
+      </div>
+      <button class="btn btn-primary" onclick="calcVisitWindow()">Check Window</button>
+    </div>
+
+    <!-- Manual mode -->
+    <div id="manual-fields" class="hidden">
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Target Date</label>
+          <input type="date" id="v-target-manual"/>
+        </div>
+        <div class="form-row">
+          <label>Actual Date</label>
+          <input type="date" id="v-actual-manual"/>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Window − days</label>
+          <input type="number" id="v-window-minus" value="7" min="0"/>
+        </div>
+        <div class="form-row">
+          <label>Window + days</label>
+          <input type="number" id="v-window-plus" value="7" min="0"/>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="calcManualWindow()">Check Window</button>
+    </div>
+  </div>
+
+  <div id="window-result"></div>
+
+  <!-- Full schedule view -->
+  <div class="card" id="schedule-card" style="display:none">
+    <div class="card-title">EFC17919 — Full Visit Schedule</div>
+    <div id="schedule-list"></div>
+  </div>
+  <button class="btn btn-secondary mt4" id="schedule-btn" onclick="toggleSchedule()" style="display:none">
+    Show Full Visit Schedule
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANEL 2 — PROTOCOL DEVIATION
+══════════════════════════════════════ -->
+<div id="panel-deviation" class="panel">
+  <div class="info-banner">
+    <div class="info-title">ℹ How to use</div>
+    <div class="info-text">
+      Use <strong>Visit Outside Window</strong> to assess whether a visit date constitutes a protocol deviation. Select EFC17919 for automatic window lookup, or choose <strong>Other protocol</strong> to enter custom ±day windows. The tool classifies deviations as <strong>Minor</strong> (&lt;14 days outside window) or <strong>Major</strong> (≥14 days) and provides recommended actions per ICH-GCP E6(R2).<br>
+      Use <strong>Other Deviation</strong> for a GCP-based checklist of common deviation types.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Protocol Deviation Detector</div>
+
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="dev-tab-visit" onclick="devTab('visit')">Visit Outside Window</button>
+      <button class="toggle-btn" id="dev-tab-other" onclick="devTab('other')">Other Deviation</button>
+    </div>
+
+    <!-- Visit deviation -->
+    <div id="dev-visit-section">
+      <div class="form-row">
+        <label>Protocol / Study</label>
+        <div class="protocol-pills" style="margin-bottom:0">
+          <button class="protocol-pill active" id="dpill-efc" onclick="selectDevProtocol('EFC17919')">EFC17919</button>
+          <button class="protocol-pill" id="dpill-manual" onclick="selectDevProtocol('MANUAL')">Other protocol</button>
+        </div>
+      </div>
+      <div class="form-row mt8">
+        <label>Randomization Date (Day 1)</label>
+        <input type="date" id="dev-rand"/>
+      </div>
+      <div class="form-row">
+        <label>Visit</label>
+        <select id="dev-visit-sel">
+          <option value="">— select —</option>
+          <option value="V3">V3 — Week 4</option>
+          <option value="V4">V4 — Week 8</option>
+          <option value="V5">V5 — Week 12</option>
+          <option value="V6">V6 — Week 16</option>
+          <option value="V7">V7 — Week 20</option>
+          <option value="V8">V8 — Week 24</option>
+          <option value="V9">V9 — Week 36</option>
+          <option value="V10">V10 — Week 48</option>
+          <option value="V11">V11 — Week 60</option>
+          <option value="V12">V12 — Week 72</option>
+          <option value="V13">V13 — Week 84</option>
+          <option value="V14">V14 — Week 96</option>
+        </select>
+      </div>
+      <div id="dev-manual-window" class="form-grid hidden">
+        <div class="form-row">
+          <label>Window − days</label>
+          <input type="number" id="dev-win-minus" value="7"/>
+        </div>
+        <div class="form-row">
+          <label>Window + days</label>
+          <input type="number" id="dev-win-plus" value="7"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Actual Visit Date</label>
+        <input type="date" id="dev-actual"/>
+      </div>
+      <div class="form-row">
+        <label>Subject ID</label>
+        <input type="text" id="dev-subject" placeholder="e.g. 032-001"/>
+      </div>
+      <button class="btn btn-primary" onclick="calcDeviation()">Assess Deviation</button>
+    </div>
+
+    <!-- Other deviations checklist -->
+    <div id="dev-other-section" class="hidden">
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:14px">Select the deviation type to get severity classification per ICH-GCP E6(R2):</p>
+      <div id="dev-checklist"></div>
+    </div>
+  </div>
+
+  <div id="deviation-result"></div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANEL 3 — RECIST
+══════════════════════════════════════ -->
+<div id="panel-recist" class="panel">
+  <div class="info-banner">
+    <div class="info-title">ℹ How to use</div>
+    <div class="info-text">
+      Enter baseline and current diameter (mm) for each target lesion (max 5, max 2 per organ). The calculator computes the <strong>Sum of Longest Diameters (SLD)</strong> and classifies the best overall response per RECIST 1.1 or iRECIST.<br>
+      <strong>RECIST 1.1</strong>: solid tumors — CR, PR, SD, PD.<br>
+      <strong>iRECIST</strong>: immunotherapy trials — adds iUPD (unconfirmed) and iCPD (confirmed progression). New lesions must be confirmed at ≥4 weeks follow-up before calling iCPD.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Version</div>
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="recist-tab-11" onclick="recistTab('1.1')">RECIST 1.1</button>
+      <button class="toggle-btn" id="recist-tab-i" onclick="recistTab('iRECIST')">iRECIST</button>
+    </div>
+    <div id="recist-version-note" style="font-size:0.72rem; color:var(--muted); margin-top:-4px; margin-bottom:10px">
+      RECIST 1.1 — solid tumors (Eisenhauer et al., Eur J Cancer 2009)
+    </div>
+
+    <!-- Baseline lesions -->
+    <div class="card-title">Target Lesions</div>
+    <div style="font-size:0.72rem; color:var(--muted); margin-bottom:10px">
+      Max 5 target lesions (max 2 per organ). Minimum diameter: 10 mm (lymph nodes: 15 mm short axis).
+    </div>
+    <div id="lesion-list"></div>
+    <button class="btn btn-secondary btn-sm mt8" onclick="addLesion()">+ Add Lesion</button>
+
+    <div class="divider"></div>
+
+    <!-- Non-target -->
+    <div class="card-title">Non-Target Lesions</div>
+    <div class="form-row">
+      <select id="non-target-status">
+        <option value="none">None / Not assessed</option>
+        <option value="absent">Absent / Complete response</option>
+        <option value="present-stable">Present — stable</option>
+        <option value="present-new">Present — unequivocal progression</option>
+      </select>
+    </div>
+
+    <!-- New lesions -->
+    <div class="card-title" style="margin-top:10px">New Lesions</div>
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="new-no" onclick="setNewLesions(false)">No new lesions</button>
+      <button class="toggle-btn" id="new-yes" onclick="setNewLesions(true)">New lesion(s) present</button>
+    </div>
+
+    <div id="irecist-fields" class="hidden">
+      <div class="form-row">
+        <label>iRECIST New Lesion Confirmation</label>
+        <select id="irecist-confirm">
+          <option value="unconfirmed">Unconfirmed (first assessment)</option>
+          <option value="confirmed">Confirmed at ≥4 weeks follow-up</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="margin-top:8px" onclick="calcRECIST()">Calculate Response</button>
+  </div>
+
+  <div id="recist-result"></div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PANEL 4 — GFR
+══════════════════════════════════════ -->
+<div id="panel-gfr" class="panel">
+  <div class="info-banner">
+    <div class="info-title">ℹ How to use</div>
+    <div class="info-text">
+      Enter the subject's age, biological sex, and serum creatinine (mg/dL). Weight is only required for Cockcroft-Gault.<br>
+      <strong>CKD-EPI 2021</strong>: race-free equation, current standard for GFR estimation and CKD staging (KDIGO 2024).<br>
+      <strong>Cockcroft-Gault</strong>: still used in oncology and most clinical trial protocols for drug dosing eligibility — check your specific protocol for which formula is required.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Patient Data</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Age (years)</label>
+        <input type="number" id="gfr-age" placeholder="e.g. 52" min="18" max="110"/>
+      </div>
+      <div class="form-row">
+        <label>Biological Sex</label>
+        <select id="gfr-sex">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Serum Creatinine (mg/dL)</label>
+        <input type="number" id="gfr-creat" placeholder="e.g. 1.2" step="0.01" min="0.1"/>
+      </div>
+      <div class="form-row">
+        <label>Weight (kg) — for CG</label>
+        <input type="number" id="gfr-weight" placeholder="e.g. 70" min="20"/>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Race</label>
+      <select id="gfr-race">
+        <option value="non-black">Non-Black</option>
+        <option value="black">Black</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="calcGFR()">Calculate GFR</button>
+  </div>
+
+  <div id="gfr-result"></div>
+
+  <div class="card" style="margin-top:0">
+    <div class="card-title">CKD Staging Reference</div>
+    <div style="font-size:0.75rem;">
+      <div class="recist-row"><span>G1 — Normal</span><span style="color:var(--green)">≥90 mL/min/1.73m²</span></div>
+      <div class="recist-row"><span>G2 — Mildly decreased</span><span style="color:#27ae60">60–89</span></div>
+      <div class="recist-row"><span>G3a — Mild-moderate</span><span style="color:var(--amber)">45–59</span></div>
+      <div class="recist-row"><span>G3b — Moderate-severe</span><span style="color:#e67e22">30–44</span></div>
+      <div class="recist-row"><span>G4 — Severely decreased</span><span style="color:#e74c3c">15–29</span></div>
+      <div class="recist-row"><span>G5 — Kidney failure</span><span style="color:#c0392b">&lt;15</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+//  EFC17919 VISIT SCHEDULE
+// ══════════════════════════════════════
+const EFC_VISITS = [
+  { id:'V1',   name:'V1 — Screening',         dayFrom:-28, dayTo:-1,  window:null,  windowNote:'D-28 to D-1' },
+  { id:'V2',   name:'V2 — Day 1 (Rand.)',      day:0,       window:0,  windowNote:'No window — randomization day' },
+  { id:'V3',   name:'V3 — Week 4',             day:28,      window:7,  windowNote:'Day 28 ±7 days' },
+  { id:'V4',   name:'V4 — Week 8',             day:56,      window:7,  windowNote:'Day 56 ±7 days' },
+  { id:'V5',   name:'V5 — Week 12',            day:84,      window:7,  windowNote:'Day 84 ±7 days' },
+  { id:'V6',   name:'V6 — Week 16',            day:112,     window:7,  windowNote:'Day 112 ±7 days' },
+  { id:'V7',   name:'V7 — Week 20',            day:140,     window:7,  windowNote:'Day 140 ±7 days' },
+  { id:'V8',   name:'V8 — Week 24',            day:168,     window:7,  windowNote:'Day 168 ±7 days' },
+  { id:'V9',   name:'V9 — Week 36',            day:252,     window:7,  windowNote:'Day 252 ±7 days' },
+  { id:'V10',  name:'V10 — Week 48',           day:336,     window:7,  windowNote:'Day 336 ±7 days' },
+  { id:'V11',  name:'V11 — Week 60',           day:420,     window:7,  windowNote:'Day 420 ±7 days' },
+  { id:'V12',  name:'V12 — Week 72',           day:504,     window:7,  windowNote:'Day 504 ±7 days' },
+  { id:'V13',  name:'V13 — Week 84',           day:588,     window:7,  windowNote:'Day 588 ±7 days' },
+  { id:'V14',  name:'V14 — Week 96',           day:672,     window:7,  windowNote:'Day 672 ±7 days' },
+  { id:'V15',  name:'V15 — Week 108',          day:756,     window:7,  windowNote:'Day 756 ±7 days' },
+  { id:'V16',  name:'V16 — Week 120',          day:840,     window:7,  windowNote:'Day 840 ±7 days' },
+  { id:'FUV1', name:'FUV1 — FU Week 4 post-EOT',  dayFromEOT:28,  window:7,  windowNote:'EOT+28 ±7 days', fuv:true },
+  { id:'FUV2', name:'FUV2 — FU Week 12 post-EOT', dayFromEOT:84,  window:7,  windowNote:'EOT+84 ±7 days', fuv:true },
+  { id:'FUV3', name:'FUV3 — FU Week 24 post-EOT', dayFromEOT:168, window:7,  windowNote:'EOT+168 ±7 days', fuv:true },
+  { id:'pEOT', name:'pEOT — Premature EOT',    day:null,    window:7,  windowNote:'±7 days from scheduled date' },
+  { id:'EOS',  name:'EOS — End of Study',      day:null,    window:null, windowNote:'Varies — sponsor-defined' },
+];
+
+let currentProtocol = 'EFC17919';
+let currentDevProtocol = 'EFC17919';
+let hasNewLesions = false;
+let recistVersion = '1.1';
+let devProtocol = 'EFC17919';
+let lesions = [];
+let nextLesionId = 1;
+
+// ── TAB NAVIGATION ──────────────────────
+function showTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── PROTOCOL SELECTOR ───────────────────
+function selectProtocol(p) {
+  currentProtocol = p;
+  document.getElementById('pill-efc').classList.toggle('active', p==='EFC17919');
+  document.getElementById('pill-manual').classList.toggle('active', p==='MANUAL');
+  document.getElementById('efc-fields').classList.toggle('hidden', p==='MANUAL');
+  document.getElementById('manual-fields').classList.toggle('hidden', p==='EFC17919');
+  document.getElementById('schedule-btn').style.display = p==='EFC17919' ? 'flex' : 'none';
+  document.getElementById('window-result').innerHTML = '';
+}
+
+function selectDevProtocol(p) {
+  currentDevProtocol = p;
+  document.getElementById('dpill-efc').classList.toggle('active', p==='EFC17919');
+  document.getElementById('dpill-manual').classList.toggle('active', p==='MANUAL');
+  document.getElementById('dev-manual-window').classList.toggle('hidden', p==='EFC17919');
+}
+
+// Show/hide EOT date for FUV visits
+document.getElementById('v-visit-select').addEventListener('change', function() {
+  const v = this.value;
+  const isFUV = v && v.startsWith('FUV');
+  document.getElementById('fuv-eot-row').classList.toggle('hidden', !isFUV);
+});
+
+// ── VISIT WINDOW CALCULATOR ──────────────
+function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function fmtDate(d) {
+  return d.toLocaleDateString('es-AR', { day:'2-digit', month:'short', year:'numeric' });
+}
+
+function daysDiff(d1, d2) {
+  return Math.round((d2 - d1) / (1000*60*60*24));
+}
+
+function calcVisitWindow() {
+  const randStr = document.getElementById('v-rand-date').value;
+  const visitId = document.getElementById('v-visit-select').value;
+  const actualStr = document.getElementById('v-actual-date').value;
+
+  if (!visitId) return showResult('window-result', 'Select a visit.', 'warn');
+  if (!actualStr) return showResult('window-result', 'Enter actual visit date.', 'warn');
+
+  const actual = new Date(actualStr + 'T12:00:00');
+  const visit = EFC_VISITS.find(v => v.id === visitId);
+
+  // Screening: D-28 to D-1
+  if (visitId === 'V1') {
+    if (!randStr) return showResult('window-result', 'Enter Randomization Date to check Screening window.', 'warn');
+    const rand = new Date(randStr + 'T12:00:00');
+    const screenFrom = addDays(rand, -28);
+    const screenTo = addDays(rand, -1);
+    const inWindow = actual >= screenFrom && actual <= screenTo;
+    renderWindowResult('window-result', visit, null, screenFrom, screenTo, actual, inWindow);
+    return;
+  }
+
+  if (visitId === 'V2') {
+    if (!randStr) return showResult('window-result', 'Enter Randomization Date.', 'warn');
+    const rand = new Date(randStr + 'T12:00:00');
+    const diff = daysDiff(rand, actual);
+    const el = document.getElementById('window-result');
+    const cls = diff === 0 ? 'ok' : 'warn';
+    el.innerHTML = `<div class="result-box ${cls}">
+      <div class="result-label">V2 — Day 1 (Randomization)</div>
+      <div class="result-value">${diff === 0 ? 'On target' : diff > 0 ? '+'+diff+' days' : diff+' days'}</div>
+      <div class="result-sub">No visit window — this is the randomization day.</div>
+    </div>`;
+    return;
+  }
+
+  if (visit.fuv) {
+    const eotStr = document.getElementById('v-eot-date').value;
+    if (!eotStr) return showResult('window-result', 'Enter EOT date for follow-up visits.', 'warn');
+    const eot = new Date(eotStr + 'T12:00:00');
+    const target = addDays(eot, visit.dayFromEOT);
+    const winFrom = addDays(target, -visit.window);
+    const winTo = addDays(target, visit.window);
+    const inWindow = actual >= winFrom && actual <= winTo;
+    renderWindowResult('window-result', visit, target, winFrom, winTo, actual, inWindow);
+    return;
+  }
+
+  if (!randStr) return showResult('window-result', 'Enter Randomization Date.', 'warn');
+  const rand = new Date(randStr + 'T12:00:00');
+  const target = addDays(rand, visit.day);
+  const winFrom = addDays(target, -visit.window);
+  const winTo = addDays(target, visit.window);
+  const inWindow = actual >= winFrom && actual <= winTo;
+  renderWindowResult('window-result', visit, target, winFrom, winTo, actual, inWindow);
+  document.getElementById('schedule-btn').style.display = 'flex';
+}
+
+function renderWindowResult(elId, visit, target, winFrom, winTo, actual, inWindow) {
+  const diff = target ? daysDiff(target, actual) : 0;
+  const diffStr = diff === 0 ? 'On target day' : diff > 0 ? `+${diff} days from target` : `${diff} days from target`;
+  const cls = inWindow ? 'ok' : 'danger';
+  const icon = inWindow ? '✓' : '✗';
+  const statusText = inWindow ? 'WITHIN WINDOW' : 'OUTSIDE WINDOW';
+  document.getElementById(elId).innerHTML = `
+    <div class="result-box ${cls}">
+      <div class="result-label">${visit.name}</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span class="result-value">${icon} ${statusText}</span>
+      </div>
+      ${target ? `<div class="result-sub">Target: <strong>${fmtDate(target)}</strong></div>` : ''}
+      <div class="result-sub">Window: <strong>${fmtDate(winFrom)}</strong> → <strong>${fmtDate(winTo)}</strong></div>
+      <div class="result-sub">Actual: <strong>${fmtDate(actual)}</strong> ${target ? '— '+diffStr : ''}</div>
+      <div class="result-sub" style="margin-top:6px;font-size:0.68rem;color:var(--muted)">${visit.windowNote}</div>
+    </div>`;
+}
+
+function calcManualWindow() {
+  const targetStr = document.getElementById('v-target-manual').value;
+  const actualStr = document.getElementById('v-actual-manual').value;
+  const minus = parseInt(document.getElementById('v-window-minus').value) || 7;
+  const plus = parseInt(document.getElementById('v-window-plus').value) || 7;
+  if (!targetStr || !actualStr) return showResult('window-result', 'Enter both target and actual dates.', 'warn');
+  const target = new Date(targetStr + 'T12:00:00');
+  const actual = new Date(actualStr + 'T12:00:00');
+  const winFrom = addDays(target, -minus);
+  const winTo = addDays(target, plus);
+  const inWindow = actual >= winFrom && actual <= winTo;
+  const visit = { name:'Manual Visit', windowNote:`Target ±${minus}/${plus} days` };
+  renderWindowResult('window-result', visit, target, winFrom, winTo, actual, inWindow);
+}
+
+// ── FULL SCHEDULE ────────────────────────
+let scheduleVisible = false;
+function toggleSchedule() {
+  scheduleVisible = !scheduleVisible;
+  const btn = document.getElementById('schedule-btn');
+  const card = document.getElementById('schedule-card');
+  btn.textContent = scheduleVisible ? 'Hide Visit Schedule' : 'Show Full Visit Schedule';
+  card.style.display = scheduleVisible ? 'block' : 'none';
+  if (scheduleVisible) renderSchedule();
+}
+
+function renderSchedule() {
+  const randStr = document.getElementById('v-rand-date').value;
+  const rand = randStr ? new Date(randStr + 'T12:00:00') : null;
+  const today = new Date(); today.setHours(12,0,0,0);
+  let html = '';
+  EFC_VISITS.filter(v => !v.fuv && v.id !== 'pEOT' && v.id !== 'EOS').forEach(v => {
+    if (v.id === 'V1') {
+      const f = rand ? fmtDate(addDays(rand,-28)) : '—';
+      const t = rand ? fmtDate(addDays(rand,-1)) : '—';
+      html += `<div class="visit-row"><span class="vr-name">${v.name}</span><span class="vr-target">${f} → ${t}</span><span class="vr-window">Screening window</span></div>`;
+      return;
+    }
+    if (!rand || v.day == null) {
+      html += `<div class="visit-row"><span class="vr-name">${v.name}</span><span class="vr-target">—</span><span class="vr-window">${v.windowNote}</span></div>`;
+      return;
+    }
+    const target = addDays(rand, v.day);
+    const wf = v.window ? addDays(target, -v.window) : target;
+    const wt = v.window ? addDays(target, v.window) : target;
+    const isCurrent = today >= wf && today <= wt;
+    const isPast = today > wt;
+    const cls = isCurrent ? 'current' : isPast ? '' : '';
+    html += `<div class="visit-row ${cls}">
+      <span class="vr-name">${v.name}${isCurrent ? ' <span class="badge badge-teal">TODAY</span>' : ''}</span>
+      <span class="vr-target">${fmtDate(target)}</span>
+      <span class="vr-window" style="color:${isPast?'var(--muted)':'var(--white)'}">${fmtDate(wf)} → ${fmtDate(wt)}</span>
+    </div>`;
+  });
+  document.getElementById('schedule-list').innerHTML = html;
+}
+
+function showResult(elId, msg, type='warn') {
+  document.getElementById(elId).innerHTML = `<div class="result-box ${type}">${msg}</div>`;
+}
+
+// ══════════════════════════════════════
+//  PROTOCOL DEVIATION DETECTOR
+// ══════════════════════════════════════
+function devTab(t) {
+  document.getElementById('dev-visit-section').classList.toggle('hidden', t!=='visit');
+  document.getElementById('dev-other-section').classList.toggle('hidden', t!=='other');
+  document.getElementById('dev-tab-visit').classList.toggle('active', t==='visit');
+  document.getElementById('dev-tab-other').classList.toggle('active', t!=='visit');
+  if (t==='other') renderDevChecklist();
+}
+
+const DEV_TYPES = [
+  { id:'icf', label:'Informed Consent not obtained before procedures', major:true, desc:'Missing ICF before any study procedure is a Major Deviation per ICH-GCP 4.8.2.' },
+  { id:'excl', label:'Enrollment of ineligible participant', major:true, desc:'Subject enrolled who does not meet I/E criteria — Major Deviation, may require protocol deviation report.' },
+  { id:'missed_visit', label:'Missed mandatory visit (not rescheduled)', major:false, desc:'Minor if data can be collected at next visit; potentially Major if primary endpoint data is affected.' },
+  { id:'wrong_dose', label:'Wrong dose administered', major:true, desc:'Incorrect IMP dose is a Major Deviation; report to sponsor within 24–48 hours per protocol.' },
+  { id:'unblind', label:'Unplanned unblinding', major:true, desc:'Any unintended unblinding is a Major Deviation and typically an SAE — escalate immediately.' },
+  { id:'sae_late', label:'SAE not reported within timeline', major:true, desc:'Late SAE reporting is a Major Deviation under GCP 4.11 and local regulations.' },
+  { id:'doc_missing', label:'Missing source documents', major:false, desc:'Minor if reconstructable; Major if affects subject safety data or primary endpoint.' },
+  { id:'protocol_proc', label:'Prohibited concomitant medication given', major:false, desc:'Severity depends on mechanism — may affect primary endpoint. Assess case by case.' },
+  { id:'consent_expired', label:'Re-consent not obtained for protocol amendment', major:false, desc:'Minor if amendment did not affect subject risk; Major if safety-related changes were made.' },
+];
+
+function renderDevChecklist() {
+  let html = '';
+  DEV_TYPES.forEach(d => {
+    html += `<div class="dev-row ${d.major ? 'dev-major' : 'dev-minor'}" onclick="toggleDevItem('${d.id}')" style="cursor:pointer">
+      <div class="dev-title">
+        <span id="dev-check-${d.id}" style="margin-right:6px">☐</span>
+        ${d.label}
+        <span class="badge ${d.major ? 'badge-danger' : 'badge-warn'}" style="margin-left:6px">${d.major ? 'MAJOR' : 'MINOR'}</span>
+      </div>
+      <div class="dev-detail" id="dev-detail-${d.id}" style="display:none; margin-top:4px">${d.desc}</div>
+    </div>`;
+  });
+  document.getElementById('dev-checklist').innerHTML = html;
+}
+
+function toggleDevItem(id) {
+  const check = document.getElementById('dev-check-'+id);
+  const detail = document.getElementById('dev-detail-'+id);
+  const checked = check.textContent === '☑';
+  check.textContent = checked ? '☐' : '☑';
+  detail.style.display = checked ? 'none' : 'block';
+}
+
+function calcDeviation() {
+  const randStr = document.getElementById('dev-rand').value;
+  const visitId = document.getElementById('dev-visit-sel').value;
+  const actualStr = document.getElementById('dev-actual').value;
+  const subject = document.getElementById('dev-subject').value || 'Unknown';
+
+  if (!randStr || !visitId || !actualStr) return showResult('deviation-result', 'Fill all fields.', 'warn');
+
+  const rand = new Date(randStr + 'T12:00:00');
+  const actual = new Date(actualStr + 'T12:00:00');
+
+  let window = 7, day;
+  if (currentDevProtocol === 'EFC17919') {
+    const v = EFC_VISITS.find(x => x.id === visitId);
+    day = v.day; window = v.window;
+  } else {
+    day = EFC_VISITS.find(x=>x.id===visitId)?.day;
+    window = parseInt(document.getElementById('dev-win-plus').value) || 7;
+  }
+
+  const target = addDays(rand, day);
+  const winFrom = addDays(target, -window);
+  const winTo = addDays(target, window);
+  const inWindow = actual >= winFrom && actual <= winTo;
+  const diff = daysDiff(target, actual);
+  const diffAbs = Math.abs(diff);
+
+  if (inWindow) {
+    document.getElementById('deviation-result').innerHTML = `
+      <div class="result-box ok">
+        <div class="result-label">Assessment — Subject ${subject} · ${visitId}</div>
+        <div class="result-value">✓ No Deviation</div>
+        <div class="result-sub">Visit on ${fmtDate(actual)} is within window (${diff>=0?'+':''}${diff} days from target)</div>
+      </div>`;
+    return;
+  }
+
+  // Outside window — assess severity
+  const isMajor = diffAbs > 14;
+  const sevClass = isMajor ? 'danger' : 'warn';
+  const sevLabel = isMajor ? 'MAJOR DEVIATION' : 'MINOR DEVIATION';
+  const guidance = isMajor
+    ? 'Report to sponsor/CRA within 5 business days. Requires Protocol Deviation Report and CAPA.'
+    : 'Document in visit report. Assess clinical impact. Notify monitor at next scheduled contact.';
+
+  document.getElementById('deviation-result').innerHTML = `
+    <div class="result-box ${sevClass}">
+      <div class="result-label">Protocol Deviation — Subject ${subject} · ${visitId}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span class="result-value">⚠ ${sevLabel}</span>
+      </div>
+      <div class="result-sub">Target: <strong>${fmtDate(target)}</strong> · Actual: <strong>${fmtDate(actual)}</strong></div>
+      <div class="result-sub">Deviation: <strong>${diff>0?'+':''}${diff} days</strong> (window was ±${window} days)</div>
+      <div class="divider"></div>
+      <div style="font-size:0.75rem;margin-top:4px;color:var(--white)">${guidance}</div>
+    </div>`;
+}
+
+// ══════════════════════════════════════
+//  RECIST CALCULATOR
+// ══════════════════════════════════════
+function recistTab(v) {
+  recistVersion = v;
+  document.getElementById('recist-tab-11').classList.toggle('active', v==='1.1');
+  document.getElementById('recist-tab-i').classList.toggle('active', v==='iRECIST');
+  document.getElementById('recist-version-note').textContent = v==='1.1'
+    ? 'RECIST 1.1 — solid tumors (Eisenhauer et al., Eur J Cancer 2009)'
+    : 'iRECIST — immune-mediated responses (Seymour et al., Lancet Oncol 2017)';
+  document.getElementById('irecist-fields').classList.toggle('hidden', v==='1.1');
+  document.getElementById('recist-result').innerHTML = '';
+}
+
+function addLesion() {
+  if (lesions.length >= 5) { alert('Maximum 5 target lesions (RECIST 1.1)'); return; }
+  const id = nextLesionId++;
+  lesions.push({ id, baseline: '', current: '' });
+  renderLesions();
+}
+
+function removeLesion(id) {
+  lesions = lesions.filter(l => l.id !== id);
+  renderLesions();
+}
+
+function renderLesions() {
+  const el = document.getElementById('lesion-list');
+  if (lesions.length === 0) {
+    el.innerHTML = '<div style="font-size:0.75rem;color:var(--muted);text-align:center;padding:10px">No lesions added. Click + Add Lesion.</div>';
+    return;
+  }
+  el.innerHTML = lesions.map((l, i) => `
+    <div class="lesion-row">
+      <div style="font-size:0.75rem;color:var(--muted);align-self:center">Lesion ${i+1}</div>
+      <div>
+        <div style="font-size:0.62rem;color:var(--muted);margin-bottom:3px">Baseline (mm)</div>
+        <input type="number" min="0" step="0.1" value="${l.baseline}"
+          oninput="lesions[${i}].baseline=this.value"
+          style="padding:7px 8px;font-size:0.8rem"/>
+      </div>
+      <div>
+        <div style="font-size:0.62rem;color:var(--muted);margin-bottom:3px">Current (mm)</div>
+        <input type="number" min="0" step="0.1" value="${l.current}"
+          oninput="lesions[${i}].current=this.value"
+          style="padding:7px 8px;font-size:0.8rem"/>
+      </div>
+      <button class="del-btn" onclick="removeLesion(${l.id})">×</button>
+    </div>`).join('');
+}
+
+function setNewLesions(v) {
+  hasNewLesions = v;
+  document.getElementById('new-no').classList.toggle('active', !v);
+  document.getElementById('new-yes').classList.toggle('active', v);
+}
+
+function calcRECIST() {
+  const baselineSum = lesions.reduce((s,l) => s + (parseFloat(l.baseline)||0), 0);
+  const currentSum  = lesions.reduce((s,l) => s + (parseFloat(l.current)||0), 0);
+  const nonTarget = document.getElementById('non-target-status').value;
+  const allHaveData = lesions.every(l => l.baseline && l.current);
+
+  if (lesions.length === 0) {
+    document.getElementById('recist-result').innerHTML = `<div class="result-box warn">Add at least one target lesion.</div>`;
+    return;
+  }
+
+  const pct = baselineSum > 0 ? ((currentSum - baselineSum) / baselineSum * 100) : null;
+  const pctStr = pct !== null ? (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%' : 'N/A';
+
+  // RECIST 1.1 response
+  let response = 'NE';
+  if (currentSum === 0 && nonTarget !== 'present-new' && nonTarget !== 'present-stable') {
+    response = hasNewLesions ? 'PD' : 'CR';
+  } else if (pct !== null && pct <= -30 && !hasNewLesions && nonTarget !== 'present-new') {
+    response = 'PR';
+  } else if (hasNewLesions || nonTarget === 'present-new') {
+    response = 'PD';
+  } else if (pct !== null && pct >= 20 && (currentSum - baselineSum) >= 5) {
+    response = 'PD';
+  } else if (pct !== null) {
+    response = 'SD';
+  }
+
+  // iRECIST modification
+  let iResponse = response;
+  if (recistVersion === 'iRECIST' && (response === 'PD' || hasNewLesions)) {
+    const conf = document.getElementById('irecist-confirm').value;
+    iResponse = conf === 'confirmed' ? 'iCPD' : 'iUPD';
+    if (response !== 'PD') iResponse = conf === 'confirmed' ? 'iCPD' : 'iUPD';
+  }
+
+  const finalResp = recistVersion === 'iRECIST' ? iResponse : response;
+  const respLabels = {
+    CR:'Complete Response', PR:'Partial Response',
+    SD:'Stable Disease', PD:'Progressive Disease',
+    NE:'Not Evaluable', iCPD:'Confirmed Progressive Disease (iCPD)',
+    iUPD:'Unconfirmed Progressive Disease (iUPD)'
+  };
+  const respClass = {
+    CR:'resp-CR', PR:'resp-PR', SD:'resp-SD',
+    PD:'resp-PD', NE:'resp-NE', iCPD:'resp-PD', iUPD:'resp-SD'
+  };
+
+  document.getElementById('recist-result').innerHTML = `
+    <div class="card" style="margin-top:0">
+      <div class="card-title">Result — ${recistVersion}</div>
+      <div class="recist-summary">
+        <div class="recist-row"><span>Baseline SLD</span><span style="font-family:var(--mono)">${baselineSum.toFixed(1)} mm</span></div>
+        <div class="recist-row"><span>Current SLD</span><span style="font-family:var(--mono)">${currentSum.toFixed(1)} mm</span></div>
+        <div class="recist-row"><span>Change from baseline</span><span style="font-family:var(--mono);color:${pct>0?'#e74c3c':pct<0?'#2ecc71':'var(--white)'}">${pctStr}</span></div>
+        <div class="recist-row"><span>Non-target lesions</span><span>${nonTarget}</span></div>
+        <div class="recist-row"><span>New lesions</span><span>${hasNewLesions ? '⚠ Yes' : 'No'}</span></div>
+      </div>
+      <div class="recist-response ${respClass[finalResp]}">
+        ${finalResp} — ${respLabels[finalResp] || finalResp}
+      </div>
+      ${recistVersion==='iRECIST' && (finalResp==='iUPD') ? `<div style="font-size:0.72rem;color:var(--amber);margin-top:8px;padding:0 4px">⚠ iUPD requires confirmation at ≥4 week follow-up scan. Continue treatment if clinically stable.</div>` : ''}
+    </div>`;
+}
+
+// Init lesion list
+renderLesions();
+
+// ══════════════════════════════════════
+//  GFR CALCULATOR
+// ══════════════════════════════════════
+function calcGFR() {
+  const age = parseFloat(document.getElementById('gfr-age').value);
+  const sex = document.getElementById('gfr-sex').value;
+  const creat = parseFloat(document.getElementById('gfr-creat').value);
+  const weight = parseFloat(document.getElementById('gfr-weight').value);
+  const race = document.getElementById('gfr-race').value;
+
+  if (!age || !creat) return showResult('gfr-result', 'Enter age and creatinine.', 'warn');
+
+  // CKD-EPI 2021 (race-free)
+  let ckdepi;
+  const kappa = sex==='female' ? 0.7 : 0.9;
+  const alpha = sex==='female' ? -0.241 : -0.302;
+  const ratio = creat / kappa;
+  if (sex==='female') {
+    ckdepi = 142 * Math.pow(Math.min(ratio,1), alpha) * Math.pow(Math.max(ratio,1), -1.200) * Math.pow(0.9938, age);
+  } else {
+    ckdepi = 142 * Math.pow(Math.min(ratio,1), alpha) * Math.pow(Math.max(ratio,1), -1.200) * Math.pow(0.9938, age);
+  }
+  // Race coefficient removed in 2021 version — intentionally not applied
+
+  // Cockcroft-Gault
+  let cg = null;
+  if (weight) {
+    cg = ((140 - age) * weight) / (72 * creat);
+    if (sex==='female') cg *= 0.85;
+  }
+
+  function ckdStage(gfr) {
+    if (gfr >= 90) return { stage:'G1', label:'Normal or high', color:'#2ecc71' };
+    if (gfr >= 60) return { stage:'G2', label:'Mildly decreased', color:'#27ae60' };
+    if (gfr >= 45) return { stage:'G3a', label:'Mild-moderate decrease', color:'#f5a623' };
+    if (gfr >= 30) return { stage:'G3b', label:'Moderate-severe decrease', color:'#e67e22' };
+    if (gfr >= 15) return { stage:'G4', label:'Severely decreased', color:'#e74c3c' };
+    return { stage:'G5', label:'Kidney failure', color:'#c0392b' };
+  }
+
+  const s1 = ckdStage(ckdepi);
+  const s2 = cg ? ckdStage(cg) : null;
+
+  document.getElementById('gfr-result').innerHTML = `
+    <div class="card" style="margin-top:0">
+      <div class="card-title">GFR Results</div>
+      <div class="gfr-compare">
+        <div class="gfr-box">
+          <div class="gfr-formula">CKD-EPI 2021</div>
+          <div class="gfr-val" style="color:${s1.color}">${ckdepi.toFixed(0)}</div>
+          <div class="gfr-unit">mL/min/1.73m²</div>
+          <div class="gfr-stage" style="color:${s1.color}">${s1.stage} — ${s1.label}</div>
+        </div>
+        <div class="gfr-box">
+          <div class="gfr-formula">Cockcroft-Gault</div>
+          ${cg ? `<div class="gfr-val" style="color:${s2.color}">${cg.toFixed(0)}</div>
+          <div class="gfr-unit">mL/min</div>
+          <div class="gfr-stage" style="color:${s2.color}">${s2.stage} — ${s2.label}</div>`
+          : `<div class="gfr-val" style="color:var(--muted)">—</div><div class="gfr-unit">Enter weight</div>`}
+        </div>
+      </div>
+      ${cg && Math.abs(ckdepi - cg) > 15 ? `
+      <div style="font-size:0.72rem;color:var(--amber);margin-top:10px;padding:8px;background:rgba(245,166,35,0.07);border-radius:8px">
+        ⚠ CKD-EPI and CG differ by >${Math.abs(ckdepi-cg).toFixed(0)} mL/min. Consider clinical context — CG may underestimate in obesity; CKD-EPI 2021 is preferred for staging.
+      </div>` : ''}
+    </div>`;
+}
+
+// ── On load ──────────────────────────────
+document.getElementById('schedule-btn').style.display = 'none';
+</script>
+</body>
+</html>
